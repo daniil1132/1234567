@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Моя галерея фото</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  h1 { text-align: center; margin-bottom: 24px; font-weight: 600; }
+
+  /* Зона загрузки */
+  .drop-zone {
+    border: 2px dashed #475569;
+    border-radius: 16px;
+    padding: 40px;
+    text-align: center;
+    cursor: pointer;
+    transition: all .2s;
+    max-width: 700px;
+    margin: 0 auto 32px;
+    background: #1e293b;
+  }
+  .drop-zone:hover, .drop-zone.dragover {
+    border-color: #38bdf8;
+    background: #1e293b88;
+  }
+  .drop-zone p { margin-top: 12px; color: #94a3b8; }
+  .drop-zone .icon { font-size: 48px; }
+
+  /* Галерея */
+  .gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .photo {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #1e293b;
+    aspect-ratio: 1;
+  }
+  .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo .del {
+    position: absolute;
+    top: 8px; right: 8px;
+    background: rgba(0,0,0,.7);
+    color: #fff;
+    border: none;
+    border-radius: 50%;
+    width: 30px; height: 30px;
+    cursor: pointer;
+    font-size: 16px;
+    opacity: 0;
+    transition: opacity .2s;
+  }
+  .photo:hover .del { opacity: 1; }
+  .empty { text-align: center; color: #64748b; margin-top: 40px; }
+
+  input[type="file"] { display: none; }
+  .hint { text-align:center; color:#64748b; font-size:14px; margin-top:-16px; margin-bottom:24px;}
+</style>
+</head>
+<body>
+  <h1>📷 Моя галерея фото</h1>
+
+  <div class="drop-zone" id="dropZone">
+    <div class="icon">⬆️</div>
+    <p>Перетащи фото сюда или нажми, чтобы выбрать</p>
+  </div>
+  <p class="hint">Фото сохраняются в этом браузере (localStorage). Не загружаются никуда наружу.</p>
+  <input type="file" id="fileInput" multiple accept="image/*">
+
+  <div class="gallery" id="gallery"></div>
+  <p class="empty" id="empty">Пока пусто — загрузи первое фото!</p>
+
+<script>
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const gallery   = document.getElementById('gallery');
+const empty     = document.getElementById('empty');
+
+dropZone.addEventListener('click', () => fileInput.click());
+
+['dragover'].forEach(e => dropZone.addEventListener(e, ev => {
+  ev.preventDefault(); dropZone.classList.add('dragover');
+}));
+['dragleave','drop'].forEach(e => dropZone.addEventListener(e, ev => {
+  ev.preventDefault(); dropZone.classList.remove('dragover');
+}));
+dropZone.addEventListener('drop', ev => handleFiles(ev.dataTransfer.files));
+fileInput.addEventListener('change', ev => handleFiles(ev.target.files));
+
+function handleFiles(files) {
+  [...files].forEach(file => {
+    if (!file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = () => save(reader.result);
+    reader.readAsDataURL(file);
+  });
+}
+
+function save(dataUrl) {
+  const photos = JSON.parse(localStorage.getItem('photos') || '[]');
+  photos.push(dataUrl);
+  localStorage.setItem('photos', JSON.stringify(photos));
+  render();
+}
+
+function del(index) {
+  const photos = JSON.parse(localStorage.getItem('photos') || '[]');
+  photos.splice(index, 1);
+  localStorage.setItem('photos', JSON.stringify(photos));
+  render();
+}
+
+function render() {
+  const photos = JSON.parse(localStorage.getItem('photos') || '[]');
+  gallery.innerHTML = '';
+  empty.style.display = photos.length ? 'none' : 'block';
+  photos.forEach((src, i) => {
+    const div = document.createElement('div');
+    div.className = 'photo';
+    div.innerHTML = `<img src="${src}" alt="фото"><button class="del" onclick="del(${i})">✕</button>`;
+    gallery.appendChild(div);
+  });
+}
+
+render();
+</script>
+</body>
+</html>
